@@ -2,9 +2,11 @@ mg\etu3273\framework\utils\FileUpload.class
 mg\etu3273\framework\annotation\Controller.class
 mg\etu3273\framework\ModelView.class
 mg\etu3273\framework\scanner\Mapping.class
+mg\etu3273\framework\utils\SessionManager.class
 mg\etu3273\framework\annotation\GetUrl.class
 mg\etu3273\framework\annotation\PostUrl.class
 mg\etu3273\framework\annotation\RequestParam.class
+mg\etu3273\framework\annotation\SessionAttribute.class
 mg\etu3273\framework\annotation\Url.class
 mg\etu3273\framework\scanner\PackageScanner.class
 mg\etu3273\framework\utils\JsonResponse.class

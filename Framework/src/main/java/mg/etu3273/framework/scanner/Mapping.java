@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
 import mg.etu3273.framework.utils.*;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 public class Mapping {
     
@@ -175,7 +176,7 @@ public class Mapping {
     }
 
 
-    public Object[] prepareMethodArguments(HttpServletRequest request, String requestedUrl) {
+    public Object[] prepareMethodArguments(HttpServletRequest request, HttpServletResponse response,String requestedUrl) {
         Parameter[] parameters = method.getParameters();
         
         if (parameters.length == 0) {
@@ -218,6 +219,26 @@ public class Mapping {
                 } else {
                     System.out.println("      ⚠️ " + paramName + " (FileUpload) = null (aucun fichier uploadé)");
                 }
+                continue;
+            }
+
+            // SPRINT 11 : HttpSession
+            if (paramType == jakarta.servlet.http.HttpSession.class) {
+                args[i] = request.getSession();
+                System.out.println("      ✅ " + paramName + " (HttpSession) injecté");
+                continue;
+            }
+
+            // SPRINT 11 : SessionManager
+            if (paramType == mg.etu3273.framework.utils.SessionManager.class) {
+                args[i] = new mg.etu3273.framework.utils.SessionManager(request.getSession());
+                System.out.println("      ✅ " + paramName + " (SessionManager) injecté");
+                continue;
+            }
+
+            if (paramType == jakarta.servlet.http.HttpServletResponse.class) {
+                args[i] = response;
+                System.out.println("      ✅ " + paramName + " (HttpServletResponse) injecté");
                 continue;
             }
 
@@ -286,6 +307,25 @@ public class Mapping {
                         }
                     }
                 }
+            }
+
+            if (param.isAnnotationPresent(mg.etu3273.framework.annotation.SessionAttribute.class)) {
+                mg.etu3273.framework.annotation.SessionAttribute sessionAttr = 
+                    param.getAnnotation(mg.etu3273.framework.annotation.SessionAttribute.class);
+
+                String attributeName = sessionAttr.value();
+                boolean required = sessionAttr.required();
+
+                Object sessionValue = request.getSession().getAttribute(attributeName);
+
+                if (sessionValue == null && required) {
+                    throw new RuntimeException("Attribut de session requis manquant: " + attributeName);
+                } 
+
+                args[i] = sessionValue;
+                System.out.println("      ✅ " + paramName + " (" + paramType.getSimpleName() + ") = " + sessionValue + " (depuis session[ '" + attributeName + "'])");
+                continue;
+                
             }
             
             if (paramValue != null) {
