@@ -114,7 +114,7 @@ public class FrontServlet extends HttpServlet {
             }
 
 
-            Object[] methodArgs = mapping.prepareMethodArguments(request, requestedUrl);
+            Object[] methodArgs = mapping.prepareMethodArguments(request, response, requestedUrl);
             Object result = method.invoke(controllerInstance, methodArgs);
 
             if (isRestAPI) {
