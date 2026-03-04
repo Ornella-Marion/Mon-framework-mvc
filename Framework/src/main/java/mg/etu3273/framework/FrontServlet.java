@@ -3,16 +3,17 @@ package mg.etu3273.framework;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.List;
-import jakarta.servlet.annotation.MultipartConfig;  
-import jakarta.servlet.annotation.WebServlet;  
 import java.util.Map;
 
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mg.etu3273.framework.annotation.RestAPI;
+import mg.etu3273.framework.auth.AuthorizationChecker;
+import mg.etu3273.framework.auth.AuthorizationResult;
 import mg.etu3273.framework.scanner.Mapping;
 import mg.etu3273.framework.scanner.PackageScanner;
 import mg.etu3273.framework.utils.JsonResponse;
@@ -56,22 +57,22 @@ public class FrontServlet extends HttpServlet {
         }
 
         if (path.equals("/") || path.isEmpty()) {
-            System.out.println("   📍 URL racine détectée");
+            System.out.println("    URL racine détectée");
 
             Mapping mapping = Mapping.findMapping("/", httpMethod, urlMappings);
 
             if (mapping != null) {
-                System.out.println("   ✅ Mapping trouvé pour '/'");
+                System.out.println("    Mapping trouvé pour '/'");
                 handleControllerMethod(request, response, mapping, "/");
             } else {
-                System.out.println("   ⚠️ Aucun mapping pour '/', vérification des ressources statiques...");
+                System.out.println("    Aucun mapping pour '/', vérification des ressources statiques...");
                 
                 // Vérifier si une ressource index.html existe
                 if (getServletContext().getResource("/index.html") != null) {
-                    System.out.println("   📄 Redirection vers /index.html");
+                    System.out.println("    Redirection vers /index.html");
                     defaultDispatcher.forward(request, response);
                 } else {
-                    System.out.println("   ❌ Aucune ressource trouvée");
+                    System.out.println("    Aucune ressource trouvée");
                     ResponseHandler.send404Response(request, response, "/", httpMethod, urlMappings);
                 }
             }
@@ -79,7 +80,7 @@ public class FrontServlet extends HttpServlet {
         }
 
          if (getServletContext().getResource(path) != null) {
-            System.out.println("   📄 Ressource statique trouvée: " + path);
+            System.out.println("    Ressource statique trouvée: " + path);
             defaultDispatcher.forward(request, response);
             return;
         }
@@ -99,7 +100,7 @@ public class FrontServlet extends HttpServlet {
             if (mapping.hasDynamicParams()) {
                 List<String> paramValues = mapping.extractParamValues(requestedUrl);
                 if (!paramValues.isEmpty()) {
-                    System.out.println("   📌 Valeurs extraites: " + paramValues);
+                    System.out.println("    Valeurs extraites: " + paramValues);
                 }
             }
 
@@ -107,10 +108,17 @@ public class FrontServlet extends HttpServlet {
             Object controllerInstance = clazz.getDeclaredConstructor().newInstance();
             Method method = mapping.getMethod();
 
+            // SPRINT 11-bis : Vérification de l'authentification et des rôles
+            AuthorizationResult authResult = AuthorizationChecker.checkAuthorization(method, request);
+            if (!authResult.isAuthorized()) {
+                handleUnauthorized(request, response, authResult);
+                return;
+            }
+
             boolean isRestAPI = method.isAnnotationPresent(RestAPI.class);
 
              if (isRestAPI) {
-                System.out.println("   🌐 Mode API REST détecté pour: " + method.getName());
+                System.out.println("    Mode API REST détecté pour: " + method.getName());
             }
 
 
@@ -136,6 +144,44 @@ public class FrontServlet extends HttpServlet {
         } catch(Exception e) {
             e.printStackTrace();
             ResponseHandler.sendErrorResponse(response, e, mapping);
+        }
+    }
+    
+    /**
+     * Gère les cas d'accès non autorisé (non authentifié ou rôle insuffisant).
+     */
+    private void handleUnauthorized(HttpServletRequest request, HttpServletResponse response,
+                                   AuthorizationResult authResult) throws IOException {
+        String contextPath = request.getContextPath();
+        
+        switch (authResult.getStatus()) {
+            case NOT_AUTHENTICATED:
+                // Sauvegarder l'URL demandée pour redirection après login
+                String requestedUrl = request.getRequestURI();
+                request.getSession().setAttribute("_redirect_after_login", requestedUrl);
+                
+                // Rediriger vers la page de login
+                String loginUrl = authResult.getRedirectUrl();
+                if (loginUrl != null && !loginUrl.isEmpty()) {
+                    System.out.println("    Redirection vers: " + contextPath + loginUrl);
+                    response.sendRedirect(contextPath + loginUrl);
+                } else {
+                    ResponseHandler.send403Response(response, authResult.getMessage());
+                }
+                break;
+                
+            case FORBIDDEN:
+                // Utilisateur connecté mais pas le bon rôle
+                if (authResult.requiresRedirect()) {
+                    System.out.println("    Redirection vers: " + contextPath + authResult.getRedirectUrl());
+                    response.sendRedirect(contextPath + authResult.getRedirectUrl());
+                } else {
+                    ResponseHandler.send403Response(response, authResult.getMessage());
+                }
+                break;
+                
+            default:
+                break;
         }
     }
   
