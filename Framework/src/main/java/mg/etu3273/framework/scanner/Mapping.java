@@ -128,10 +128,10 @@ public class Mapping {
                             System.out.println("   Valeurs extraites: " + values);
 
                             if (mapping.validateUrlParamTypes(values)) {
-                                 System.out.println("   ✅ Types compatibles");
+                                 System.out.println("    Types compatibles");
                                  return mapping;
                             } else  {
-                                System.out.println("   ❌ Types incompatibles, recherche d'une autre route...");
+                                System.out.println("   Types incompatibles, recherche d'une autre route...");
                                 continue;
                             }
                         }
@@ -140,7 +140,7 @@ public class Mapping {
                 }
             }
         }
-        System.out.println("❌ Aucun mapping trouvé pour: " + requestedUrl);
+        System.out.println("Aucun mapping trouvé pour: " + requestedUrl);
         return null;
     }
 
@@ -167,7 +167,7 @@ public class Mapping {
             if (expectedType != null) {
                 Object converted = convertParameter(paramValue, expectedType);
                 if (converted == null && paramValue != null && !paramValue.isEmpty()) {
-                    System.out.println("      ⚠️ Valeur '" + paramValue + "' incompatible avec " + expectedType.getSimpleName());
+                    System.out.println("       Valeur '" + paramValue + "' incompatible avec " + expectedType.getSimpleName());
                     return false;
                 }
             }
@@ -189,11 +189,11 @@ public class Mapping {
         List<String> urlParamValues = extractParamValues(requestedUrl);
 
         Map<String, String[]> allHttpParams = request.getParameterMap();
-        System.out.println("      📋 Paramètres HTTP disponibles: " + allHttpParams.keySet());
+        System.out.println("       Paramètres HTTP disponibles: " + allHttpParams.keySet());
         
         Map<String, mg.etu3273.framework.utils.FileUpload> uploadedFiles = extractUploadedFiles(request);
         if (!uploadedFiles.isEmpty()) {
-            System.out.println("      📎 Fichiers uploadés: " + uploadedFiles.keySet());
+            System.out.println("       Fichiers uploadés: " + uploadedFiles.keySet());
         }
 
         List<String> usedPrefixes = new ArrayList<>();
@@ -202,7 +202,7 @@ public class Mapping {
                 usedPrefixes.add(param.getName());
             }
         }
-        System.out.println("      🏷️ Préfixes réservés pour objets: " + usedPrefixes);
+        System.out.println("       Préfixes réservés pour objets: " + usedPrefixes);
         
         Object[] args = new Object[parameters.length];
         
@@ -215,9 +215,9 @@ public class Mapping {
                 mg.etu3273.framework.utils.FileUpload file = uploadedFiles.get(paramName);
                 args[i] = file;
                 if (file != null) {
-                    System.out.println("      ✅ " + paramName + " (FileUpload) = " + file.getName() + " (" + file.getFormattedSize() + ")");
+                    System.out.println(paramName + " (FileUpload) = " + file.getName() + " (" + file.getFormattedSize() + ")");
                 } else {
-                    System.out.println("      ⚠️ " + paramName + " (FileUpload) = null (aucun fichier uploadé)");
+                    System.out.println(paramName + " (FileUpload) = null (aucun fichier uploadé)");
                 }
                 continue;
             }
@@ -225,33 +225,33 @@ public class Mapping {
             // SPRINT 11 : HttpSession
             if (paramType == jakarta.servlet.http.HttpSession.class) {
                 args[i] = request.getSession();
-                System.out.println("      ✅ " + paramName + " (HttpSession) injecté");
+                System.out.println( paramName + " (HttpSession) injecté");
                 continue;
             }
 
             // SPRINT 11 : SessionManager
             if (paramType == mg.etu3273.framework.utils.SessionManager.class) {
                 args[i] = new mg.etu3273.framework.utils.SessionManager(request.getSession());
-                System.out.println("      ✅ " + paramName + " (SessionManager) injecté");
+                System.out.println( paramName + " (SessionManager) injecté");
                 continue;
             }
 
             if (paramType == jakarta.servlet.http.HttpServletResponse.class) {
                 args[i] = response;
-                System.out.println("      ✅ " + paramName + " (HttpServletResponse) injecté");
+                System.out.println( paramName + " (HttpServletResponse) injecté");
                 continue;
             }
 
             if (isRequestParametersMap(param)) {
                 args[i] = buildParametersMap(request);
-                System.out.println("      ✅ " + paramName + " Map<String, Object> = " + 
+                System.out.println( paramName + " Map<String, Object> = " + 
                                  ((Map<?, ?>)args[i]).size() + " paramètre(s) (SPRINT 8)");
                 continue;
             }
 
             if (isCustomObject(paramType)) {
                 args[i] = bindObject(paramType, paramName, request);
-                System.out.println("      ✅ " + paramName + " (" + paramType.getSimpleName() + ") = objet bindé (SPRINT 8-bis)");
+                System.out.println( paramName + " (" + paramType.getSimpleName() + ") = objet bindé (SPRINT 8-bis)");
                 continue;
             }
 
@@ -301,7 +301,7 @@ public class Mapping {
                             if (values != null && values.length > 0) {
                                 paramValue = values[0];
                                 source = "HTTP param '" + httpParamName + "' (auto-détecté)";
-                                System.out.println("      🔍 Auto-détection: " + httpParamName + " = " + paramValue);
+                                System.out.println("     Auto-détection: " + httpParamName + " = " + paramValue);
                                 break;
                             }
                         }
@@ -323,17 +323,17 @@ public class Mapping {
                 } 
 
                 args[i] = sessionValue;
-                System.out.println("      ✅ " + paramName + " (" + paramType.getSimpleName() + ") = " + sessionValue + " (depuis session[ '" + attributeName + "'])");
+                System.out.println( paramName + " (" + paramType.getSimpleName() + ") = " + sessionValue + " (depuis session[ '" + attributeName + "'])");
                 continue;
                 
             }
             
             if (paramValue != null) {
                 args[i] = convertParameter(paramValue, paramType);
-                System.out.println("      ✅ " + paramName + " (" + paramType.getSimpleName() + ") = " + args[i] + " (depuis " + source + ")");
+                System.out.println( paramName + " (" + paramType.getSimpleName() + ") = " + args[i] + " (depuis " + source + ")");
             } else {
                 args[i] = null;
-                System.out.println("      ⚠️ " + paramName + " (" + paramType.getSimpleName() + ") = null");
+                System.out.println( paramName + " (" + paramType.getSimpleName() + ") = null");
             }
         }
         
@@ -363,11 +363,11 @@ public class Mapping {
                     );
                     
                     files.put(partName, fileUpload);
-                    System.out.println("         📎 Fichier détecté: " + partName + " = " + fileName + " (" + fileUpload.getFormattedSize() + ")");
+                    System.out.println("          Fichier détecté: " + partName + " = " + fileName + " (" + fileUpload.getFormattedSize() + ")");
                 }
             }
         } catch (Exception e) {
-            System.out.println("         ❌ Erreur extraction fichiers: " + e.getMessage());
+            System.out.println("         Erreur extraction fichiers: " + e.getMessage());
         }
         
         return files;
@@ -434,7 +434,7 @@ public class Mapping {
 
     private Object bindObject(Class<?> clazz, String prefix, HttpServletRequest request) {
         try {
-            System.out.println("         🔨 Binding: " + clazz.getSimpleName() + " (prefix: " + prefix + ")");
+            System.out.println("          Binding: " + clazz.getSimpleName() + " (prefix: " + prefix + ")");
             
             Object instance = clazz.getDeclaredConstructor().newInstance();
             
@@ -448,7 +448,7 @@ public class Mapping {
                 Class<?> fieldType = field.getType();
                 
                 if (isCustomObject(fieldType)) {
-                    System.out.println("            🔗 Objet imbriqué: " + fieldName + " (" + fieldType.getSimpleName() + ")");
+                    System.out.println("             Objet imbriqué: " + fieldName + " (" + fieldType.getSimpleName() + ")");
                     Object nestedObject = bindObject(fieldType, fullFieldName, request);
                     
                     if (hasAtLeastOneField(nestedObject)) {
@@ -456,7 +456,7 @@ public class Mapping {
                     }
                 }
                 else if (java.util.List.class.isAssignableFrom(fieldType) || fieldType.isArray()) {
-                    System.out.println("            📋 Liste/Tableau: " + fieldName);
+                    System.out.println("             Liste/Tableau: " + fieldName);
                     Object listValue = bindList(fieldType, fullFieldName, request);
                     if (listValue != null) {
                         field.set(instance, listValue);
@@ -467,7 +467,7 @@ public class Mapping {
                     if (paramValue != null && !paramValue.trim().isEmpty()) {
                         Object convertedValue = convertParameter(paramValue, fieldType);
                         field.set(instance, convertedValue);
-                        System.out.println("            ✅ " + fullFieldName + " = " + convertedValue);
+                        System.out.println("             " + fullFieldName + " = " + convertedValue);
                     }
                 }
             }
@@ -475,7 +475,7 @@ public class Mapping {
             return instance;
             
         } catch (Exception e) {
-            System.out.println("         ❌ Erreur binding: " + e.getMessage());
+            System.out.println("         Erreur binding: " + e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -519,7 +519,7 @@ public class Mapping {
         }
         
         if (values != null && values.length > 0) {
-            System.out.println("            ✅ " + fieldName + " = " + java.util.Arrays.toString(values));
+            System.out.println("             " + fieldName + " = " + java.util.Arrays.toString(values));
             
             if (java.util.List.class.isAssignableFrom(fieldType)) {
                 return java.util.Arrays.asList(values);
@@ -574,7 +574,7 @@ public class Mapping {
             }
         }
         
-        System.out.println("      📦 Map construite: " + parametersMap.keySet());
+        System.out.println("       Map construite: " + parametersMap.keySet());
         
         return parametersMap;
     }
@@ -594,7 +594,7 @@ public class Mapping {
             return value;
             
         } catch (NumberFormatException e) {
-            System.out.println("      ❌ Erreur conversion: " + value + " vers " + targetType.getSimpleName());
+            System.out.println("      Erreur conversion: " + value + " vers " + targetType.getSimpleName());
             return null;
         }
     }

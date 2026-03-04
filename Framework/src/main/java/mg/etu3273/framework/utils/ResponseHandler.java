@@ -2,10 +2,10 @@ package mg.etu3273.framework.utils;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.reflect.Field;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.lang.reflect.Field;
 
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
@@ -31,13 +31,41 @@ public class ResponseHandler {
         PrintWriter out = response.getWriter();
         
         out.print("<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Erreur</title></head><body>");
-        out.print("<h1>❌ Erreur</h1>");
+        out.print("<h1> Erreur</h1>");
         out.print("<p><strong>Contrôleur:</strong> " + mapping.getClassName() + "</p>");
         out.print("<p><strong>Méthode:</strong> " + mapping.getMethod().getName() + "</p>");
         out.print("<p><strong>Message:</strong> " + escapeHtml(e.getMessage()) + "</p>");
         out.print("<pre>");
         e.printStackTrace(out);
         out.print("</pre></body></html>");
+    }
+
+    /**
+     * Envoie une réponse 403 Forbidden (accès interdit).
+     */
+    public static void send403Response(HttpServletResponse response, String message) 
+            throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("text/html;charset=UTF-8");
+        PrintWriter out = response.getWriter();
+        
+        out.print("<!DOCTYPE html><html><head><meta charset='UTF-8'><title>403 - Accès Interdit</title>");
+        out.print("<style>");
+        out.print("body{font-family:Arial,sans-serif;margin:40px;background:#f5f5f5;text-align:center}");
+        out.print(".container{background:white;padding:40px;border-radius:10px;display:inline-block;max-width:500px}");
+        out.print("h1{color:#e74c3c;font-size:48px;margin-bottom:10px}");
+        out.print("h2{color:#333;margin-bottom:20px}");
+        out.print(".message{color:#666;margin:20px 0;padding:15px;background:#fff3cd;border-radius:5px}");
+        out.print(".btn{display:inline-block;padding:10px 20px;background:#3498db;color:white;");
+        out.print("text-decoration:none;border-radius:5px;margin:10px}");
+        out.print(".btn:hover{background:#2980b9}");
+        out.print("</style></head><body><div class='container'>");
+        out.print("<h1> 403</h1>");
+        out.print("<h2>Accès Interdit</h2>");
+        out.print("<div class='message'>" + escapeHtml(message) + "</div>");
+        out.print("<a class='btn' href='javascript:history.back()'>← Retour</a>");
+        out.print("<a class='btn' href='/'>Accueil</a>");
+        out.print("</div></body></html>");
     }
 
     public static void send404Response(HttpServletRequest request, 
@@ -62,7 +90,7 @@ public class ResponseHandler {
         out.print(".ALL{background:#95a5a6;color:white}");
         out.print("</style></head><body><div class='container'>");
         
-        out.print("<h1>❌ 404 - URL non trouvée</h1>");
+        out.print("<h1> 404 - URL non trouvée</h1>");
         out.print("<p>La requête <strong>" + httpMethod + " " + escapeHtml(path) + "</strong> n'est pas mappée.</p>");
         out.print("<h3>URLs disponibles :</h3><ul>");
         
@@ -100,7 +128,7 @@ public class ResponseHandler {
                 request.setAttribute(entry.getKey(), entry.getValue());
             }
         } else {
-                    System.out.println("📦 Aucune donnée à transférer");
+                    System.out.println(" Aucune donnée à transférer");
         }
 
         RequestDispatcher dispatcher = request.getRequestDispatcher(viewPath);
@@ -117,12 +145,11 @@ public class ResponseHandler {
         response.setStatus(HttpServletResponse.SC_OK);
         PrintWriter out = response.getWriter();
         
-        // Convertir l'objet en JSON
         String json = toJson(result);
         out.print(json);
         out.flush();
         
-        System.out.println("📤 JSON envoyé: " + json);
+        System.out.println(" JSON envoyé: " + json);
     }
 
     public static JsonResponse prepareJsonResponse(Object result) {
@@ -130,12 +157,10 @@ public class ResponseHandler {
             return JsonResponse.error(500, "La méthode a retourné null");
         }
         
-        // Si c'est déjà une JsonResponse, on la retourne telle quelle
         if (result instanceof JsonResponse) {
             return (JsonResponse) result;
         }
         
-        // Si c'est un ModelView, extraire les données
         if (result instanceof ModelView) {
             ModelView mv = (ModelView) result;
             Map<String, Object> data = mv.getData();
